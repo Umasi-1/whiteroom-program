@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Competence Program</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior: none; /* Prevent pull-to-refresh on mobile */
+            -webkit-tap-highlight-color: transparent; /* Remove tap highlight on mobile */
+        }
+        /* Style for completed tasks */
+        .completed label {
+            text-decoration: line-through;
+            color: #9ca3af; /* gray-400 */
+        }
+        /* Custom scrollbar for task list (desktop) */
+        @media (min-width: 768px) {
+            .task-list::-webkit-scrollbar {
+                width: 8px;
+            }
+            .task-list::-webkit-scrollbar-track {
+                background: #4b5563; /* gray-600 */
+                border-radius: 10px;
+            }
+            .task-list::-webkit-scrollbar-thumb {
+                background: #9ca3af; /* gray-400 */
+                border-radius: 10px;
+            }
+            .task-list::-webkit-scrollbar-thumb:hover {
+                background: #6b7280; /* gray-500 */
+            }
+        }
+         /* Ensure layout stability */
+        .task-item {
+             min-height: 2.75rem; /* Slightly increased height for better touch targets */
+             padding: 0.6rem 0.5rem; /* Adjusted padding */
+             display: flex;
+             align-items: center;
+        }
+         .task-item input[type="checkbox"] {
+            min-width: 1.25rem; /* Ensure checkbox size is tappable */
+            min-height: 1.25rem;
+            margin-right: 0.75rem; /* Ensure space */
+         }
+         label {
+            line-height: 1.4; /* Improve label readability */
+            white-space: pre-wrap; /* Allow wrapping for long questions */
+         }
+
+        /* Basic modal styles */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.6); /* Black w/ opacity */
+            padding-top: 60px;
+        }
+        .modal-content {
+            background-color: #2d3748; /* gray-800 */
+            margin: 5% auto; /* 5% from the top and centered */
+            padding: 20px;
+            border: 1px solid #4a5568; /* gray-600 */
+            width: 80%; /* Could be more or less, depending on screen size */
+            max-width: 500px;
+            border-radius: 0.5rem;
+            color: #e2e8f0; /* gray-200 */
+        }
+        .close-button {
+            color: #a0aec0; /* gray-400 */
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: #cbd5e1; /* gray-300 */
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Style for the new lesson section */
+        .lesson-item p {
+            background-color: #4a5563; /* gray-700 */
+            padding: 0.75rem;
+            border-radius: 0.375rem;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+            color: #e2e8f0; /* gray-200 */
+            font-size: 0.875rem; /* text-sm */
+            line-height: 1.5;
+        }
+        @media (min-width: 640px) {
+            .lesson-item p {
+                font-size: 1rem; /* sm:text-base */
+            }
+        }
+
+
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 to-slate-800 text-gray-100 flex flex-col items-center min-h-screen p-3 sm:p-4 selection:bg-blue-500 selection:text-white">
+
+    <div class="bg-gray-800 rounded-xl shadow-2xl p-4 sm:p-6 md:p-8 w-full max-w-2xl border border-gray-700">
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-center mb-2 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">Personal Competence Program</h1>
+        <p class="text-center text-gray-400 mb-4 sm:mb-6 text-xs sm:text-sm md:text-base">System Activated. Forge Your Potential.</p>
+
+        <!-- Progress Info -->
+        <div class="flex justify-between items-center bg-gray-700 rounded-lg p-3 mb-4 sm:mb-6 text-xs sm:text-sm md:text-base shadow-inner">
+            <div>
+                <span class="font-semibold text-blue-300">Day:</span>
+                <span id="current-day" class="font-bold">1</span> / 365
+            </div>
+            <div>
+                <span class="font-semibold text-purple-300">Month:</span>
+                <span id="current-month">1</span> / 12
+            </div>
+            <div>
+                <span class="font-semibold text-teal-300">Phase:</span>
+                <span id="current-phase">1</span> / 4 - <span id="phase-name" class="hidden sm:inline">The Foundation</span>
+            </div>
+        </div>
+
+        <!-- Task Sections -->
+        <div class="space-y-4 sm:space-y-6">
+            <div>
+                <h2 class="text-lg sm:text-xl md:text-2xl font-semibold mb-2 sm:mb-3 border-b-2 border-blue-500 pb-1 text-blue-300">Daily Quests</h2>
+                <div id="daily-quests" class="space-y-2 task-list max-h-[35vh] sm:max-h-[30vh] md:max-h-[40vh] overflow-y-auto pr-1 sm:pr-2">
+                    <!-- Daily Quests will be loaded here -->
+                </div>
+            </div>
+            <div id="main-quest-section">
+                <h2 class="text-lg sm:text-xl md:text-2xl font-semibold mb-2 sm:mb-3 border-b-2 border-purple-500 pb-1 text-purple-300">Main Quest</h2>
+                <div id="main-quest" class="space-y-2 task-list max-h-[25vh] sm:max-h-[20vh] md:max-h-[30vh] overflow-y-auto pr-1 sm:pr-2">
+                    <!-- Main Quest tasks will be loaded here -->
+                </div>
+            </div>
+
+            <!-- NEW STRATEGY SECTION -->
+            <div id="strategy-section">
+                <h2 class="text-lg sm:text-xl md:text-2xl font-semibold mb-2 sm:mb-3 border-b-2 border-yellow-500 pb-1 text-yellow-300">Power & Strategy Dossier</h2>
+                <div id="strategy-lesson" class="space-y-2 task-list max-h-[25vh] sm:max-h-[20vh] md:max-h-[30vh] overflow-y-auto pr-1 sm:pr-2 lesson-item">
+                    <!-- Strategy Lesson will be loaded here -->
+                </div>
+            </div>
+            <!-- END NEW STRATEGY SECTION -->
+
+             <div id="system-notes-section" class="mt-3 sm:mt-4">
+                <h3 class="text-base sm:text-lg font-semibold mb-1 sm:mb-2 text-teal-300">System Notes</h3>
+                <p id="system-notes" class="text-gray-300 text-xs sm:text-sm bg-gray-700 p-2 sm:p-3 rounded-md shadow-inner">
+                    Integrate these quests with your essential responsibilities (school, band, homework, studies). Prioritize non-negotiables. Consistency is paramount, adapt when necessary. Your journey, your pace.
+                </p>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="mt-6 sm:mt-8 flex flex-col sm:flex-row justify-center items-center space-y-3 sm:space-y-0 sm:space-x-4">
+            <button id="prev-day" class="w-full sm:w-auto bg-gray-600 hover:bg-gray-500 text-gray-200 font-bold py-2 px-4 rounded-lg transition duration-200 ease-in-out shadow-md text-sm sm:text-base">
+                Previous Day
+            </button>
+             <button id="reset-day" class="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 ease-in-out shadow-md text-sm sm:text-base">
+                Reset Day Checks
+            </button>
+            <button id="next-day" class="w-full sm:w-auto bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 ease-in-out shadow-md text-sm sm:text-base">
+                Complete Day & Proceed
+            </button>
+        </div>
+    </div>
+
+     <!-- Confirmation Modal -->
+    <div id="confirmationModal" class="modal">
+      <div class="modal-content">
+        <span id="modalCloseButton" class="close-button">&times;</span>
+        <p id="modal-message">Proceed to the next day?</p>
+        <div class="mt-4 flex justify-end space-x-3">
+           <button id="cancelButton" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">Cancel</button>
+           <button id="confirmButton" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+
+    <script>
+       // Wait for the DOM to be fully loaded before running script
+       document.addEventListener('DOMContentLoaded', () => {
+
+            const currentDayEl = document.getElementById('current-day');
+            const currentMonthEl = document.getElementById('current-month');
+            const currentPhaseEl = document.getElementById('current-phase');
+            const phaseNameEl = document.getElementById('phase-name');
+            const dailyQuestsEl = document.getElementById('daily-quests');
+            const mainQuestEl = document.getElementById('main-quest');
+            const mainQuestSection = document.getElementById('main-quest-section');
+            const nextDayBtn = document.getElementById('next-day');
+            const prevDayBtn = document.getElementById('prev-day');
+            const resetDayBtn = document.getElementById('reset-day');
+            const systemNotesEl = document.getElementById('system-notes');
+
+            // NEW: Strategy Section Elements
+            const strategySection = document.getElementById('strategy-section');
+            const strategyLessonEl = document.getElementById('strategy-lesson');
+
+            // Modal elements
+            const modal = document.getElementById('confirmationModal');
+            const modalMessage = document.getElementById('modal-message');
+            let confirmButton = document.getElementById('confirmButton'); // Use let for reassignment
+            let cancelButton = document.getElementById('cancelButton'); // Use let
+            let closeButton = document.getElementById('modalCloseButton'); // Use let
+
+
+            const PHASE_BOUNDARIES = [0, 91, 183, 274, 365]; // Day numbers marking the START of each phase (Phase 1 starts Day 1)
+            const PHASE_NAMES = ["The Foundation", "The Rebuild", "The Ascent", "The Sovereign"];
+
+            let programState = {
+                currentDay: 1,
+                taskStatus: {} // Store task completion status like {'d1_task_id': true}
+            };
+
+            // --- Task Definitions ---
+            function getTasksForDay(day) {
+                let daily = [];
+                let main = [];
+                let lesson = [];
+                let notes = "Integrate quests with essential responsibilities (school, band, homework, studies). Prioritize non-negotiables. Consistency is key. Your journey, your pace.";
+
+                // --- Determine Phase ---
+                let phase = 1;
+                for (let i = PHASE_BOUNDARIES.length - 1; i > 0; i--) {
+                   if (day > PHASE_BOUNDARIES[i-1]) {
+                        phase = i;
+                        break;
+                    }
+                }
+                phase = Math.min(Math.max(1, phase), 4);
+                notes = `Phase ${phase}: ${PHASE_NAMES[phase - 1]}. Focus on core principles. Adapt around school/band.`; // Base note updated per phase
+
+                 // --- Define Daily Quests based on Phase ---
+                switch (phase) {
+                    case 1: // Days 1-91
+                        daily.push(
+                            { id: `wake_routine_p1`, text: 'Wake Up Routine: Stretch immediately.' },
+                            { id: `meditate_p1`, text: 'Meditation: 5-15 mins focused breathing.' },
+                            { id: `academic_study_p1`, text: 'Priority Quest: Focused block for academics (homework, SAT, study).' },
+                            { id: `workout_p1`, text: 'Physical Conditioning: Complete workout.' },
+                            { id: `cardio_p1`, text: 'Cardio: 20-min run/equivalent.' },
+                            { id: `cold_shower_p1`, text: 'Hardening: 1+ min cold shower.' },
+                            { id: `digital_control_p1`, text: 'Digital Sterilization: Grayscale phone, avoid distractions.' },
+                            { id: `walk_p1`, text: 'Mindful Movement: 15-20 min walk (evening preferred).' },
+                            { id: `journal_p1`, text: 'Journaling: (Gratitude, Good, Bad, Better) before sleep.' }
+                        );
+                        break;
+                    case 2: // Days 92-183
+                        notes = "Phase 2: Rebuild. Increase intensity and introduce skill/business development.";
+                        daily.push(
+                            { id: `wake_routine_p2`, text: 'Wake Up Early: Before 6:30 AM (aim 5:00-5:30).' },
+                            { id: `meditate_p2`, text: 'Advanced Meditation: 40 mins (mindfulness/visualization).' },
+                             { id: `academic_study_p2`, text: 'Priority Quest: Focused block for academics.' },
+                            { id: `workout_p2`, text: 'Physical Conditioning: Complete workout + Fitness Study (Huberman).' },
+                            { id: `stretching_p2`, text: 'Enhanced Stretching: Follow Phase 2 routine.' },
+                            { id: `skill_dev_p2`, text: 'Skill Development: 1.5 Hours dedicated practice.' },
+                            { id: `business_dev_p2`, text: 'Business Endeavors: 1.5 Hours dedicated work.' },
+                            { id: `reading_p2`, text: 'Intensive Reading: 60 pages (Personal/Professional Growth).' },
+                            { id: `wisdom_p2`, text: 'Esoteric Study: 1 video (Manly Hall).' },
+                            { id: `nutrition_p2`, text: 'Nutritional Discipline: Track calories.' },
+                             { id: `cold_shower_p2`, text: 'Hardening: Cold shower routine.' },
+                            { id: `journal_p2`, text: 'Evening Reflection & Planning: 30-40 mins.' }
+                         );
+                        break;
+                    case 3: // Days 184-274
+                        notes = "Phase 3: Ascent. Push limits across all domains. Strategic thinking emphasis.";
+                         daily.push(
+                             { id: `wake_routine_p3`, text: 'Pre-Dawn Wake-Up: 4:00-4:30 AM.' },
+                             { id: `meditate_p3`, text: 'Intensive Meditation: 1 Hour (Mind Expansion).' },
+                             { id: `academic_study_p3`, text: 'Priority Quest: Focused block for academics.' },
+                             { id: `workout_p3`, text: 'Advanced Fitness: 45 mins (Movement Mastery - Huberman).' },
+                             { id: `stretching_p3`, text: 'Elite Stretching: Follow Phase 3 routine.' },
+                             { id: `skill_dev_p3`, text: 'Skill Specialization: 2.5 Hours.' },
+                             { id: `business_dev_p3`, text: 'Strategic Business Dev: 2.5 Hours.' },
+                             { id: `reading_p3`, text: 'Accelerated Learning: 80-100 pages.' },
+                             { id: `wisdom_p3`, text: 'Philosophical/Esoteric Study: 1-2 videos (Library of Alexandria).' },
+                             { id: `physical_challenge_p3`, text: 'Ultra Physical Challenge: Incorporate daily (e.g., advanced calisthenics).' },
+                             { id: `nutrition_p3`, text: 'Nutritional Strategy: Track macros/micros.' },
+                             { id: `cognitive_enhancement_p3`, text: 'Cognitive Program: Follow Eg\'s 8-week plan.' },
+                             { id: `cold_shower_p3`, text: 'Hardening: Cold shower routine.' },
+                             { id: `journal_p3`, text: 'Strategic Reflection & Life Mapping: 1 Hour.' }
+                         );
+                        break;
+                    case 4: // Days 275-365
+                        notes = "Phase 4: Sovereign. Integrate, sustain, personalize. Focus on purpose and legacy.";
+                        // Simplified/Personalized based on PDF - User adapts specifics
+                        daily.push(
+                            { id: `wake_p4`, text: 'Wake Up: Personalized time.' },
+                            { id: `meditate_p4`, text: 'Meditation: Personalized duration/style.' },
+                            { id: `academic_study_p4`, text: 'Priority Quest: Continued focus on academics/core goals.' },
+                            { id: `workout_p4`, text: 'Workout: Personalized routine.' },
+                            { id: `purpose_work_p4`, text: 'Work: Dedicate significant time to pursuing Purpose/Main Goals.' },
+                            { id: `reading_p4`, text: 'Reading: Minimum 5 pages (Personal Interest/Growth).' },
+                             { id: `cold_shower_p4`, text: 'Hardening: Maintain cold shower if desired.' },
+                            { id: `journal_p4`, text: 'Journaling/Reflection: Personalized method.' }
+                         );
+                        break;
+                }
+
+                // --- Define Main Quests based on Day (RESTORED logic with MORE DETAIL for Self-Analysis) ---
+                if (phase === 1) { // Days 1-91
+                    switch (day) {
+                        // ... [Cases 1-15 remain the same as previous version with detailed text] ...
+                         case 1: main.push({ id: `mindmap`, text: 'Mind Map Day: Visually map goals - Academics (Target grades, SAT score), Physical (e.g., "run 5k < 25 min"), Skills (Band piece mastery?), Character ("disciplined"). Be specific!' }); break;
+                        case 2: main.push({ id: `day1_reflection`, text: 'Reflection: Review yesterday\'s Mind Map & digital detox feel.' }, { id: `planning`, text: 'Planning: Schedule week\'s academic/band time blocks.' }, { id: `sound_serenity`, text: 'Mindfulness: 10 mins quiet focus on sounds. Journal effect.' }); break;
+                        case 3: main.push({ id: `gratitude_letter_prep`, text: 'Gratitude Prep: Identify impactful person. Mentally draft short thanks.' }, { id: `silent_observation`, text: 'Observation: 15-20 mins phone away. Notice details. Journal findings.' }); break;
+                        case 4: main.push({ id: `digital_detox_mini`, text: 'Digital Detox Window: Schedule 2-3 hours completely offline. Read/practice/walk.' }, { id: `gift_of_time_small`, text: 'Service: 15-30 mins helping someone unasked.' }); break;
+                        case 5: main.push({ id: `book_explore`, text: 'Book Exploration: Browse unrelated non-fiction online. Choose by cover. Read ~15 pages. Journal impression.' }); break;
+                        case 6: main.push({ id: `cook_simple`, text: 'Mindful Skill: Prepare simple meal/snack yourself. Focus on process & senses.' }, { id: `wall_stare_short`, text: 'Introspection: 10-15 mins facing wall. Let thoughts flow. Note dominant ones.' }); break;
+                        case 7: main.push({ id: `local_learn`, text: 'Local Learning: Find one interesting historical fact about your town online. Write it down.' }); break;
+                        case 8: main.push({ id: `time_capsule_letter`, text: 'Letter to Future Self (Day 365): Write ~1 page: current feelings, hopes, fears. Save securely.' }); break;
+                        case 9: main.push({ id: `dark_room_short`, text: 'Focus Training: 20-30 mins dim/dark room. Focus ONLY on breathing sensation.' }, { id: `physical_burst`, text: 'Physical Burst: 50 push-ups (sets ok) -> immediate 10-min run/brisk walk.' }); break;
+                        case 10: main.push({ id: `declutter_sell_idea`, text: 'Resourcefulness Prep: Find 1 unused item. Mentally plan selling/donating process.' }); break;
+                        case 11: main.push({ id: `social_step_1`, text: 'Social Expansion (PDF Adapt): Compliment 2 random people (can be brief, genuine). Start a brief, non-essential conversation with a cashier (e.g., "Busy day?"). Purpose: Practice initiating neutral social contact.' }); break;
+                        case 12: main.push({ id: `shadow_dance`, text: 'Creative Observation (PDF Adapt): Find a safe spot outside at night (moonlight or streetlights). Observe your shadow. Move slowly, noticing how the shadow changes. Reflect: How did this unusual focus feel?' }); break;
+                        case 13: main.push({ id: `goal_setting_detailed`, text: 'Goal Setting (PDF Adapt): Write 10 specific, *achievable* goals for the next ~6 months (before year end likely too short). For EACH goal, list 3 concrete action steps you can take.' }); break;
+                        case 14: main.push({ id: `routine_integration`, text: 'Routine Design (PDF Adapt): Look at yesterday\'s goals/steps. Create a *realistic* daily/weekly schedule template that integrates these steps around your existing school/band commitments. Post schedule draft (optional, for feedback).' }); break;
+                        case 15: main.push({ id: `hidden_talent_mini`, text: 'Skill Revisit (PDF Adapt): Try a simple skill you haven\'t done recently (doodle, juggle 2 items, basic card trick). 15-20 mins focus. Journal: How did it feel? Rusty? Enjoyable?' }, { id: `stranger_listen`, text: 'Active Listening (PDF Adapt): In a casual chat today, focus entirely on listening to understand, not just waiting to speak. Ask one clarifying question. Goal: Practice deep listening.' }); break;
+
+                        // --- Self-Analysis Quests (Days 16-28) with Questions Embedded --- CORRECTED ---
+                        case 16: main.push({ id: `self_analysis_1`, text: `Self-Analysis Pt 1: Answer in journal (based on PDF Day 16):\n1. Describe each of your parents the way you remember them as a child.\n2. How did each of your parents compliment you? What specifically would they say?\n3. Did either or both of your parents criticize you? How?` }); notes += " Begin deep self-reflection."; break;
+                        case 17: main.push({ id: `self_analysis_2`, text: `Self-Analysis Pt 2: Answer in journal (based on PDF Day 17):\n4. How were you disciplined at home? What role did each parent play in disciplining their children and you specifically?\n5. What did each of your parents do for a living?\na. What role did each parent play in supporting the household finances?\nb. What did your parents want you to be growing up?\n6. What was each of your parents main advice to you about life?` }); break;
+                        case 18: main.push({ id: `self_analysis_3`, text: `Self-Analysis Pt 3: Answer in journal (based on PDF Day 18):\n7. How would each of your parents describe the way you were as a child?\n8. Do you know who you're named after? Is there significance or story to it?\na. Do you know which parent named you?\nb. How did you feel about your name growing up? How about now?\n9. How did your parents react when things got tough at home?\n10. If you could change one thing about the way your parents raised you, what would it be?` }); break;
+                        case 19: main.push({ id: `self_analysis_4`, text: `Self-Analysis Pt 4: Answer in journal (based on PDF Day 19):\n11. What were some things you were forbidden to do growing up?\na. Did you end up doing them anyway? Why?\n12. Did either one of your parents let you down growing up? How?\n13. What's the meanest thing your father or mother has ever said to you?\na. Is it still lingering in your mind or have you forgiven them?\n14. What's the meanest thing you've ever told your parents?\na. Is it still lingering in their mind or have they forgiven you?\n15. What were some unspoken rules that you grew up with in your family?` }); break;
+                        case 20: main.push({ id: `self_analysis_5`, text: `Self-Analysis Pt 5: Answer in journal (based on PDF Day 20):\n16. If only child: appreciated or resented? Discussed? Effects?\n17. Sibling favoritism felt? Proof? Effect on relationships?\n18. Where do you rank among siblings in success?\n19. Current relationship with each sibling?\n20. Current relationship with each parent?` }); break;
+                        case 21: main.push({ id: `self_analysis_6`, text: `Self-Analysis Pt 6: Answer Reflection Qs (based on PDF Day 21):\n1. Earliest memory?\n2. Childhood view of life?\n3. Childhood incident causing lasting change (never do/say/feel)? Effect?\n4. View of parents' relationship then?\n5. Relationship with Elem/Middle school teachers? Change in HS? Easy/Hard teachers?` }); break;
+                        case 22: main.push({ id: `self_analysis_7`, text: `Self-Analysis Pt 7: Answer Reflection Qs (based on PDF Day 22):\n6. Easy/Hard making friends?\n7. High school persona (Bully, Jock, Nerd, Lady Killer, Fighter, Loner, Athlete, Straight-A, Pothead, Rocker, Gangster)? Combination?\n8. First drug experience? Current use? Effect now?\n9. Favorite book/story growing up? Influence then/now?\n10. Favorite TV show/movie growing up? Influence then/now?` }); break;
+                        case 23: main.push({ id: `self_analysis_8`, text: `Self-Analysis Pt 8: Answer Reflection Qs (based on PDF Day 23):\n11. Favorite band growing up? Influence then/now?\n12. Age/details of first sexual experience? Bad/good? Memory? Effect on adult view of sex?\n13. Teen hero? Why?\n14. Role of sports (Liked/Forced)? Best/worst memories?\n15. Role of religion (Liked/Forced)? Impact then? Current status?\n16. Advice to 14-year-old self?` }); break;
+                        case 24: main.push({ id: `self_analysis_9`, text: `Self-Analysis Pt 9: Answer (based on PDF Day 24):\n1. Kinds of feelings bother you most? Why?\n2. How easy is it for you to trust someone?\n3. Top three insecurities? How have they affected you as an adult?\n4. Situation surrounding heartbreak (if ever)? Effect?\n5. Five life changing events impacting identity most?` }); break;
+                        case 25: main.push({ id: `self_analysis_10`, text: `Self-Analysis Pt 10: Answer (based on PDF Day 25):\n6. Tendency for self-pity? Why?\n7. Fill blank: "If I only ___, I would've been ___."\n8. How do you react to tough times?\n9. Deal w/ authority (easy/hard)?\n10. Long-term relationships or bored quickly?\n11. Physical signs when nervous?\n12. Quality you hate most in people? Why?\n13. Quality you love most in people? Why?` }); break;
+                        case 26: main.push({ id: `self_analysis_11`, text: `Self-Analysis Pt 11: Answer (based on PDF Day 26):\n14. What do you like/dislike about yourself?\n15. How/when expect to die? Why believe that?\n16. Feel toward people generally? Annoyed? Why? How do you annoy people?\n17. Happy one minute, miserable the next?\n18. What's unique about you?\n19. Upset when people don't do as told?` }); break;
+                        case 27: main.push({ id: `self_analysis_12`, text: `Self-Analysis Pt 12: Answer (based on PDF Day 27):\n20. Biggest recurring life problem?\n21. Name time experienced power of: Happiness, Anger, Sadness, Depression, Being Unloved, Being Loved?\n22. Worst thing happened in life so far?\n23. Best thing happened so far?\n24. Three people secretly can't stand? Why? Common qualities? Envy something?\n25. People generally like you? Why think so?` }); break;
+                        case 28: main.push({ id: `self_analysis_finish`, text: 'Self-Analysis Final: Complete all remaining questions from PDF\'s Google Doc link (Day 28) in your journal. Reflect deeply.' }); notes += " Conclude self-reflection."; break;
+                        // --- End Self-Analysis Correction ---
+
+                        case 29: main.push({ id: `month1_reflection`, text: 'Month 1 Reflection (PDF Adapt): Write paragraph: How month felt? Biggest internal shift? Biggest external challenge? Outlook for Month 2?' }); break;
+                        case 30: main.push({ id: `ruck_simulation`, text: 'Physical Challenge (PDF Adapt): Backpack ~10-15 lbs. Brisk walk 45-60 mins. Focus on posture.' }); notes += " Simulate Ruck March safely."; break;
+                        case 91: main.push({ id: `phase1_final_review`, text: 'Phase 1 Review: 30-45 mins review journals. Summarize: 3 transformations, 3 challenges, 3 Phase 2 goals.' }); notes = "Major Reflection Day. Plan Phase 2."; break;
+                        default: // Default structure for Phase 1 days without specific tasks
+                            if ( day > 10 && day < 16 || day > 28 && day < 30 || day > 30 && day < 91 ) { // Adjusted ranges
+                                if (day % 15 === 0) { // Bi-weekly check-in
+                                     main.push({ id: `p1_checkin_${day}`, text: `Bi-Weekly Check-in: Rate core habit consistency (1-10). Identify one success and one area needing focus. Adjust next week's schedule if needed.` });
+                                } else if (day % 7 === 0) { // Weekly review theme
+                                    main.push({ id: `weekly_review_${day}`, text: `Weekly Review: Assess progress on core habits (% consistency). Review academic performance. Identify one adjustment for next week.` });
+                                } else if (day % 5 === 0 && day > 10) { // Add mini-challenges more frequently
+                                    main.push({ id: `challenge_focus_${day}`, text: `Mini-Challenge: Extend Meditation/Cardio OR add set/reps to workout OR tackle a slightly harder academic problem first.` });
+                                } else { // Standard focus
+                                    main.push({ id: `consistency_${day}`, text: 'Focus: Execute Daily Quests precisely.' }, { id: `academic_priority_${day}`, text: 'Priority: Master today\'s academic tasks.' });
+                                }
+                             } else if (!main.length) { // Final fallback if somehow missed
+                                 main.push({ id: `consistency_${day}`, text: 'Focus: Maintain Daily Quest consistency.' }, { id: `academic_priority_${day}`, text: 'Priority: Effective academic completion.' });
+                            }
+                            break;
+                    }
+                }
+                // --- Main quests for Phases 2, 3, 4 (RESTORED themed logic) ---
+                else if (phase === 2) { // Days 92-183
+                    if (day === 92) main.push({ id: `p2_start`, text: 'Phase 2 Kickoff: Review Phase 1 summary. Set specific, measurable goals for Skill Dev & Business Dev for the next 90 days.' });
+                    else if (day === 127) main.push({ id: `swot_analysis`, text: 'SWOT Analysis (PDF Adapt): Analyze Strengths, Weaknesses, Opportunities, Threats for personal/academic growth.' });
+                    else if (day === 183) main.push({ id: `p2_review`, text: 'Phase 2 Review: Assess progress on Skill/Business goals. Evaluate intensity management. Summarize key learnings. Set intentions for Phase 3.' });
+                     else if (day % 15 === 0) main.push({ id: `p2_checkin_${day}`, text: `Phase 2 Check-in: Review Skill/Business progress. Is the intensity sustainable? Adjust plan/schedule as needed.` });
+                    else main.push({ id: `p2_focus_${day}`, text: 'Focus: Deep work in Skill & Business blocks. Apply advanced fitness/study concepts.' });
+                } else if (phase === 3) { // Days 184-274
+                    if (day === 184) main.push({ id: `p3_start`, text: 'Phase 3 Kickoff: Review Phase 2 summary. Define targets for hyper-specialization and strategic business expansion. Prepare for maximum intensity.' });
+                     else if (day === 219 || day === 249 || day === 274) main.push({ id: `p3_reflection_${day}`, text: `Monthly Reflection (PDF Adapt): Write essay on personal growth this past month (achievements, challenges, future goals). Submit if required/desired.` }); // From PDF structure
+                    else if (day % 15 === 0) main.push({ id: `p3_checkin_${day}`, text: `Phase 3 Check-in: Assess progress on specialized skills & business strategy. Manage cognitive load. Ensure adequate recovery.` });
+                    else main.push({ id: `p3_focus_${day}`, text: 'Focus: Elite execution in specialized skill/business. Push cognitive/physical limits responsibly.' });
+                } else if (phase === 4) { // Days 275-365
+                     if (day === 275) main.push({ id: `p4_start`, text: 'Phase 4 Transition: Review Phase 3. Define personalized daily structure focused on long-term Purpose & sustainability.' });
+                     else if (day === 365) main.push({ id: `program_completion`, text: 'Final Day: Complete personalized routine. Review Time Capsule letter (Day 8). Write final reflection on the entire year\'s transformation.' });
+                     else if (day % 30 === 0) main.push({ id: `p4_monthly_review_${day}`, text: `Monthly Review: Assess alignment of daily actions with long-term purpose. Refine personalized routine for sustainability & impact.` });
+                    else main.push({ id: `p4_focus_${day}`, text: 'Focus: Execute personalized routine aligned with Purpose. Integrate learnings. Sustain momentum.' });
+                }
+
+
+                 // --- Define Lessons based on Day (RESTORED comprehensive lists) ---
+                const allLessons = [
+                    // Batch 1 (Greene, Machiavelli, Cialdini, Carnegie, etc.)
+                    { id: 'l_48_4', text: 'Lesson (48LoP - Law 4): "Always Say Less Than Necessary." Practice active listening today. In one conversation, consciously speak less and listen more. Observe.' },
+                    { id: 'l_48_9', text: 'Lesson (48LoP - Law 9): "Win Through Actions, Never Argument." Resist debating minor points today. Focus on effective execution. Let results speak.' },
+                    { id: 'l_prince_17', text: 'Lesson (Prince - Ch 17): Fear vs. Love (Respect). Observe behaviors that earn respect (competence, reliability) vs. just likability. Aim for competence.' },
+                    { id: 'l_48_13', text: 'Lesson (48LoP - Law 13): "Appeal to Self-Interest." Frame one request today by highlighting a benefit to the other person. Observe.' },
+                    { id: 'l_48_3', text: 'Lesson (48LoP - Law 3): "Conceal Intentions." Practice discretion about your long-term goals. Focus without oversharing.' },
+                    { id: 'l_48_14', text: 'Lesson (48LoP - Law 14): "Pose as Friend, Work as Spy" (Observation). Observe group dynamics (leader, follower, influencer). Gather info, don\'t judge.' },
+                    { id: 'l_prince_18', text: 'Lesson (Prince - Ch 18): Appearing Virtuous. Project calm competence during tasks today, regardless of internal stress. Observe reactions.' },
+                    { id: 'l_human_nature_1', text: 'Lesson (LOHN - Ch 1): Master Emotional Self. Notice one emotional reaction (annoyance). Pause. Is it logical? What\'s the trigger? Practice detachment.' },
+                    { id: 'l_48_5', text: 'Lesson (48LoP - Law 5): "Guard Your Reputation." What one action today (thorough homework, punctuality) strengthens your reputation for reliability?' },
+                    { id: 'l_influence_1', text: 'Lesson (Influence - Reciprocity): Perform a small, unexpected favor (genuine compliment, hold door) without expecting return. Observe impact.' },
+                    { id: 'l_48_10', text: 'Lesson (48LoP - Law 10): Emotional Contagion. Notice how negativity spreads. Steer one conversation towards positivity or disengage politely.' },
+                    { id: 'l_how_to_win_1', text: 'Lesson (HTWFIP - Principle 1): "Don\'t Criticize, Condemn, or Complain." Consciously avoid these for today, even mentally. Reframe negatives.' },
+                    { id: 'l_48_25', text: 'Lesson (48LoP - Law 25): "Re-Create Yourself." Identify one small behavior to change (phone during study). Actively practice the *new* behavior today.'},
+                    { id: 'l_human_nature_2', text: 'Lesson (LOHN - Ch 2): Empathy (Narcissism). Genuinely try to understand someone else\'s perspective in one conversation. Ask clarifying questions.'},
+                    { id: 'l_prince_15', text: 'Lesson (Prince - Ch 15): Realism. Observe someone acting based on how things *should* be, ignoring reality. Learn from their outcome.' },
+                    { id: 'l_influence_2', text: 'Lesson (Influence - Commitment/Consistency): Commit to one small action towards a larger goal (e.g., "5 SAT questions now"). Follow through immediately.'},
+
+                    // Batch 2 (Cognitive Psych, Reading People, Communication, Resilience, etc.)
+                    { id: 'l_cog_psych_1', text: 'Lesson (Cog Psych - Attention): Notice attention span during study. Where does mind wander? Practice immediate redirection. Train focus.' },
+                    { id: 'l_read_people_1', text: 'Lesson (Read People - Baseline): Observe typical body language/tone of someone regular. Note posture, eye contact. Baseline is key.' },
+                    { id: 'l_comm_skills_1', text: 'Lesson (Comm Skills - Clarity): Express one main point clearly and concisely today (conversation/text). Avoid rambling. Was it effective?' },
+                    { id: 'l_war_of_art_1', text: 'Lesson (War of Art - Resistance): Identify one task you resist. Acknowledge resistance. Start anyway, even for 5 mins. Action defeats it.' },
+                    { id: 'l_manip_aware_1', text: 'Lesson (Manipulation Awareness - Guilt): Notice use of guilt (by self/others). Recognize the tactic. Respond based on logic, not guilt.' },
+                    { id: 'l_resilience_1', text: 'Lesson (Art of Resilience - Control): In a challenge, identify one small thing you *can* control (breathing, first step). Focus energy there.' },
+                    { id: 'l_cog_hack_1', text: 'Lesson (Cog Hack - Framing): Notice how info is presented (gains vs losses). How does framing affect perception? Be aware.' },
+                    { id: 'l_read_people_2', text: 'Lesson (Read People - Facial Flow): Observe faces in conversation. Notice expression flow. Genuine vs forced smile cues (e.g., eye crinkles)?' },
+                    { id: 'l_56_laws_manip_1', text: 'Lesson (56 Laws - Mixed Signals): Observe conflicting verbal/nonverbal signals. What might be the reason? Recognize ambiguity.'},
+
+                    // Batch 3 (Motivation, Self-Control, Memory, Organization, Mental Toughness, Storytelling, Body Language)
+                    { id: 'l_motivation_1', text: 'Lesson (Motivation - Intrinsic): Identify one task you do today purely for enjoyment or learning, not external reward. Reflect on that feeling.' },
+                    { id: 'l_self_control_1', text: 'Lesson (Self-Control - Temptation Bundling): Pair a task you resist (e.g., studying vocab) with something you enjoy (e.g., listening to specific music *only* during that task). Does it make it easier?' },
+                    { id: 'l_working_memory_1', text: 'Lesson (Working Memory - Cognitive Load): Notice when you feel mentally overloaded today. What caused it (too much info at once, distractions)? Can you simplify or chunk the information next time?' },
+                    { id: 'l_organized_mind_1', text: 'Lesson (Organized Mind - Externalize): Write down one important task/reminder instead of just keeping it in your head. Use a planner, app, or note. Free up mental space.' },
+                    { id: 'l_unbeatable_mind_1', text: 'Lesson (Unbeatable Mind - Box Breathing): Practice Box Breathing (inhale 4s, hold 4s, exhale 4s, hold 4s) for 2 minutes when feeling stressed or needing focus. Observe effect.' },
+                    { id: 'l_storytelling_1', text: 'Lesson (Storytelling - Observation): Listen for simple stories people tell today (how their morning went, a past event). What makes one engaging (detail, emotion, clear point)?' },
+                    { id: 'l_what_body_saying_1', text: 'Lesson (What Every Body... - Feet First): Pay brief attention to people\'s feet during interactions. Do they point towards you (engaged) or away (wanting to leave)? Feet often show true intention.' },
+                    { id: 'l_motivation_2', text: 'Lesson (Motivation - Goal Setting): Review one goal from your Mind Map. Is it specific and measurable? If not, refine it today (e.g., "Study more" -> "Study SAT Math for 45 mins").' },
+                    { id: 'l_self_control_2', text: 'Lesson (Self-Control - Environment): Identify one environmental trigger for distraction (e.g., phone visible during study). Modify the environment (put phone in drawer). Observe impact.' },
+
+                    // Batch 4 (More advanced/integrated concepts for later phases, reused cyclically)
+                     { id: 'l_culture_code_1', text: 'Lesson (Culture Code - Belonging Cues): Send subtle connection signals (eye contact, nod, encouragement).' },
+                     { id: 'l_never_split_1', text: 'Lesson (Never Split - Mirroring): Subtly repeat last 1-3 words as a question to encourage elaboration.' },
+                     { id: 'l_comm_secrets_1', text: 'Lesson (Comm Secrets - Pathos): Connect emotionally. Briefly share the "why" or feeling behind your point.' },
+                     { id: 'l_flip_script_1', text: 'Lesson (Flip Script - Status): Observe status dynamics (deference, signaling). Understand the hierarchy.' },
+                     { id: 'l_working_memory_2', text: 'Lesson (Working Memory - Chunking): When learning complex info, consciously break it into smaller, meaningful chunks. Does this improve recall?' },
+                     { id: 'l_organized_mind_2', text: 'Lesson (Organized Mind - Attentional Filter): Practice monotasking during Skill/Business block. Redirect focus gently.' },
+                     { id: 'l_unbeatable_mind_2', text: 'Lesson (Unbeatable Mind - Positive Self-Talk): Catch negative self-talk. Reframe constructively.' },
+                     { id: 'l_what_body_saying_2', text: 'Lesson (What Every Body... - Torso Lean): Observe torso direction in conversations (in=interest, away=disinterest).' },
+                     { id: 'l_influencer_1', text: 'Lesson (Influencer - Vital Behaviors): Identify the single most impactful behavior change for a goal. Focus effort there.' },
+                     { id: 'l_war_of_art_2', text: 'Lesson (War of Art - Turn Pro): Approach work today as a professional (punctual, focused, complete task).' },
+                     { id: 'l_never_split_2', text: 'Lesson (Never Split - Labeling): Acknowledge negative emotions (self/others). "It seems like you\'re frustrated..."' },
+                     { id: 'l_storytelling_2', text: 'Lesson (Storytelling - Conflict): Identify the core conflict in a story you hear/read. Conflict drives narrative.' },
+                     { id: 'l_resilience_2', text: 'Lesson (Art of Resilience - Reframe Setback): Face small failure. Ask: What can I learn? How can I adapt?' },
+                     { id: 'l_what_body_saying_3', text: 'Lesson (What Every Body... - Arm Barriers): Notice crossed arms. Cold, comfort, or defensive? Context is key.' },
+                     { id: 'l_mastery_1', text: 'Lesson (Mastery - Life\'s Task): Reflect on most engaging/rewarding activities this year. Align with purpose?' },
+                     { id: 'l_human_nature_18', text: 'Lesson (LOHN - Ch 18): Confront Dark Side. Acknowledge one less desirable trait. How to manage it constructively?' },
+                     { id: 'l_legacy_1', text: 'Lesson (Legacy): What small action today contributes positively (impacts others, benefits community)? Focus on one.' },
+                     { id: 'l_resilience_3', text: 'Lesson (Art of Resilience - Stoic Optimism): Face setback. Acknowledge difficulty, focus on control/lessons.' },
+                     { id: 'l_culture_code_2', text: 'Lesson (Culture Code - Vulnerability Loop): Share small vulnerability in safe context. Observe connection.' },
+                     { id: 'l_influencer_2', text: 'Lesson (Influencer - Create Experiences): Show, don\'t just tell. Demonstrate skill improvement after effort.' },
+                     { id: 'l_organized_mind_3', text: 'Lesson (Organized Mind - Decision Making): Use pros/cons or simple matrix for one decision today.' },
+                     { id: 'l_unbeatable_mind_3', text: 'Lesson (Unbeatable Mind - Integrity): Act aligned with core values in one situation, even if hard.' },
+                     { id: 'l_storytelling_3', text: 'Lesson (Storytelling - Transformation): Frame a learning experience as a mini-story: Situation -> Challenge -> Lesson/Change.' },
+                     { id: 'l_what_body_saying_4', text: 'Lesson (What Every Body... - Eye Blocking): Notice brief eye covering/rubbing. Indicates discomfort/disagreement.' }
+
+                ]; // Make sure this array is correctly closed
+
+                 if (day > 0 && day <= 365) {
+                     // Simple modulo to cycle through all lessons across the year
+                     lesson.push(allLessons[(day - 1) % allLessons.length]);
+                 }
+
+
+                // Fallback (Restored)
+                 if (daily.length === 0 && main.length === 0 && day > 0 && day <= 365) {
+                     daily.push({ id: `fallback_consistency`, text: 'Focus: Maintain consistency in core habits.' });
+                     main.push({ id: `fallback_purpose`, text: 'Focus: Dedicate time to your primary goals/purpose.'});
+                     notes = "Default tasks loaded. Maintain your established routine.";
+                     lesson.push({ id: 'l_fallback', text: 'Lesson: Reflect on today\'s challenges. How did you apply discipline and strategy? What could be improved tomorrow?' });
+                } else if (daily.length === 0 && main.length === 0 && day < 1) { // Added check for day < 1
+                     daily.push({ id: `error`, text: 'Error: Invalid day number.' });
+                     notes = "Please reset or check day number if incorrect.";
+                 }
+
+
+                 return { daily, main, notes, lesson }; // Return all components
+            }
+
+
+            // --- UI Rendering ---
+            function renderTasks(day) {
+                // Check day bounds
+                if (day < 1 || day > 365) {
+                    console.error("Invalid day:", day);
+                    dailyQuestsEl.innerHTML = '<p class="text-red-400 p-2">Error: Invalid day number selected.</p>';
+                    mainQuestEl.innerHTML = '';
+                    mainQuestSection.style.display = 'none';
+                    strategyLessonEl.innerHTML = ''; // Clear lesson too
+                    strategySection.style.display = 'none';
+                    systemNotesEl.textContent = "Please navigate to a valid day (1-365).";
+                    return; // Stop rendering
+                }
+
+                const { daily, main, notes, lesson } = getTasksForDay(day); // Get all parts
+
+                dailyQuestsEl.innerHTML = '';
+                mainQuestEl.innerHTML = '';
+                strategyLessonEl.innerHTML = ''; // Clear previous lesson
+
+                daily.forEach(task => {
+                    dailyQuestsEl.appendChild(createTaskElement(task, day));
+                });
+
+                if (main.length > 0) {
+                    mainQuestSection.style.display = 'block';
+                    main.forEach(task => {
+                        mainQuestEl.appendChild(createTaskElement(task, day));
+                    });
+                } else {
+                    mainQuestSection.style.display = 'none';
+                }
+
+                // Render Strategy Lesson
+                if (lesson && lesson.length > 0) {
+                    strategySection.style.display = 'block';
+                    lesson.forEach(item => {
+                        const p = document.createElement('p');
+                        // Basic check for text property
+                        p.textContent = item && item.text ? item.text : "Error: Invalid lesson format.";
+                        p.classList.add('strategy-lesson-text');
+                        strategyLessonEl.appendChild(p);
+                    });
+                } else {
+                    strategySection.style.display = 'none';
+                }
+
+                systemNotesEl.textContent = notes || "Integrate quests with essential responsibilities. Consistency is key.";
+            }
+
+            // Create Task Element (No changes needed here)
+             function createTaskElement(task, day) {
+                const div = document.createElement('div');
+                div.classList.add('flex', 'items-center', 'bg-gray-700', 'p-2', 'sm:p-3', 'rounded-md', 'shadow-sm', 'task-item', 'hover:bg-gray-600', 'transition-colors', 'duration-150');
+                const taskId = `d${day}_${task.id}`; // Ensure unique ID per day
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = taskId;
+                checkbox.checked = programState.taskStatus[taskId] || false;
+                checkbox.classList.add('h-5', 'w-5', 'sm:h-6', 'sm:w-6', 'rounded', 'border-gray-500', 'text-blue-500', 'focus:ring-blue-400', 'focus:ring-offset-gray-800', 'bg-gray-600', 'cursor-pointer', 'flex-shrink-0');
+                checkbox.addEventListener('change', () => {
+                    programState.taskStatus[taskId] = checkbox.checked;
+                    updateTaskStyle(div, checkbox.checked);
+                    saveState();
+                });
+
+                const label = document.createElement('label');
+                label.htmlFor = taskId;
+                // Use innerText to handle potential newline characters correctly in HTML
+                label.innerText = task.text;
+                label.classList.add('text-gray-200', 'flex-1', 'cursor-pointer', 'text-sm', 'sm:text-base', 'ml-2', 'sm:ml-3');
+
+                div.appendChild(checkbox);
+                div.appendChild(label);
+
+                updateTaskStyle(div, checkbox.checked); // Set initial style
+                return div;
+            }
+
+
+            // Update Task Style (No changes needed here)
+             function updateTaskStyle(element, isChecked) {
+                if (isChecked) {
+                    element.classList.add('completed');
+                } else {
+                    element.classList.remove('completed');
+                }
+            }
+
+            // --- State Management (No changes needed here) ---
+             function saveState() {
+                try {
+                     localStorage.setItem('programState', JSON.stringify(programState));
+                } catch (e) {
+                    console.error("Failed to save state:", e);
+                    showModal("Error saving progress. Local storage might be full or disabled.");
+                }
+            }
+
+            function loadState() {
+                try {
+                    const savedState = localStorage.getItem('programState');
+                    if (savedState) {
+                        const loaded = JSON.parse(savedState);
+                        // Basic validation
+                        if (loaded && typeof loaded.currentDay === 'number' && typeof loaded.taskStatus === 'object' && loaded.currentDay >= 1 && loaded.currentDay <= 365) {
+                             programState = loaded;
+                        } else {
+                             console.warn("Invalid saved state found. Resetting to default.");
+                             resetToDefaultState(); // Reset if state is invalid
+                        }
+                    }
+                    // Ensure taskStatus exists even if loaded state was minimal
+                    if (!programState.taskStatus) {
+                        programState.taskStatus = {};
+                    }
+                } catch (e) {
+                     console.error("Failed to load or parse state:", e);
+                     resetToDefaultState(); // Reset on error
+                     showModal("Error loading previous progress. Starting from Day 1.");
+                }
+            }
+
+            function resetToDefaultState() {
+                programState = { currentDay: 1, taskStatus: {} };
+                // Don't save here automatically, let initial load handle it or save explicitly if needed elsewhere
+            }
+
+
+            // Update Progress Info (No changes needed here)
+            function updateProgressInfo() {
+                const day = programState.currentDay;
+                currentDayEl.textContent = day;
+                const month = Math.min(Math.max(1, Math.floor((day - 1) / 30.4) + 1), 12); // Use 30.4 for avg days/month
+                currentMonthEl.textContent = month;
+                let phase = 1;
+                // Find the correct phase based on day boundaries
+                for (let i = PHASE_BOUNDARIES.length - 1; i > 0; i--) {
+                   if (day > PHASE_BOUNDARIES[i-1]) {
+                        phase = i;
+                        break;
+                    }
+                }
+                phase = Math.min(Math.max(1, phase), 4); // Clamp between 1 and 4
+                currentPhaseEl.textContent = phase;
+                phaseNameEl.textContent = PHASE_NAMES[phase - 1] || "Final Phase";
+            }
+
+
+            // --- Modal Logic ---
+            let currentConfirmAction = null; // Store the action
+
+            function showModal(message, onConfirm) {
+                if (!modal || !modalMessage || !confirmButton || !cancelButton || !closeButton) {
+                    console.error("Modal elements not found!");
+                    if (confirm(message)) { // Basic fallback
+                        if (onConfirm) onConfirm();
+                    }
+                    return;
+                }
+                modalMessage.textContent = message;
+                currentConfirmAction = onConfirm; // Store the action for the *next* confirm click
+                modal.style.display = "block";
+            }
+
+             // Separate event listeners for modal buttons, defined once
+            if (confirmButton) {
+                confirmButton.addEventListener('click', () => {
+                    modal.style.display = "none";
+                    if (currentConfirmAction) {
+                        currentConfirmAction(); // Execute the stored action
+                    }
+                    currentConfirmAction = null; // Clear action after execution or dismissal
+                });
+            } else { console.error("Confirm button not found during modal setup."); }
+
+            if (cancelButton) {
+                cancelButton.addEventListener('click', () => {
+                    modal.style.display = "none";
+                    currentConfirmAction = null; // Clear action on cancel
+                });
+            } else { console.error("Cancel button not found during modal setup."); }
+
+
+            if (closeButton) {
+                 closeButton.addEventListener('click', () => {
+                    modal.style.display = "none";
+                    currentConfirmAction = null; // Clear action on close
+                });
+            } else { console.error("Close button not found during modal setup."); }
+
+
+            // Close modal if clicked outside of it
+            window.addEventListener('click', function(event) {
+                if (modal && event.target == modal) {
+                    modal.style.display = "none";
+                     currentConfirmAction = null; // Clear action
+                }
+            });
+
+
+            // --- Event Listeners (No changes needed here) ---
+             if (nextDayBtn) {
+                nextDayBtn.addEventListener('click', () => {
+                   if (programState.currentDay < 365) {
+                       showModal(`Proceed to Day ${programState.currentDay + 1}?`, () => {
+                           programState.currentDay++;
+                           updateProgressInfo();
+                           renderTasks(programState.currentDay);
+                           saveState();
+                           window.scrollTo(0, 0); // Scroll to top
+                       });
+                   } else {
+                        showModal("Congratulations! You have completed the 365-day program!", null);
+                   }
+                });
+            } else { console.error("nextDayBtn not found"); }
+
+            if (prevDayBtn) {
+                prevDayBtn.addEventListener('click', () => {
+                    if (programState.currentDay > 1) {
+                         showModal(`Go back to Day ${programState.currentDay - 1}? Task status for Day ${programState.currentDay} will be kept.`, () => {
+                            programState.currentDay--;
+                            updateProgressInfo();
+                            renderTasks(programState.currentDay);
+                            saveState();
+                             window.scrollTo(0, 0); // Scroll to top
+                         });
+                    } else {
+                         showModal("You are already on Day 1.", null); // No confirm action needed
+                    }
+                });
+            } else { console.error("prevDayBtn not found"); }
+
+            if (resetDayBtn) {
+                resetDayBtn.addEventListener('click', () => {
+                     showModal(`Reset all checks for Day ${programState.currentDay}? This cannot be undone.`, () => {
+                        const currentDay = programState.currentDay;
+                        const tasks = getTasksForDay(currentDay);
+                         // Check if tasks.daily and tasks.main are arrays before spreading
+                        const dailyTasks = Array.isArray(tasks.daily) ? tasks.daily : [];
+                        const mainTasks = Array.isArray(tasks.main) ? tasks.main : [];
+                        const taskIdsToReset = [...dailyTasks, ...mainTasks].map(task => `d${currentDay}_${task.id}`);
+
+
+                        let changesMade = false;
+                        taskIdsToReset.forEach(taskId => {
+                            if (programState.taskStatus.hasOwnProperty(taskId)) {
+                                delete programState.taskStatus[taskId];
+                                changesMade = true;
+                                const checkbox = document.getElementById(taskId);
+                                if (checkbox) {
+                                    checkbox.checked = false;
+                                    const taskItem = checkbox.closest('.task-item');
+                                    if(taskItem) updateTaskStyle(taskItem, false);
+                                }
+                            }
+                        });
+
+                        if(changesMade) {
+                            saveState();
+                            resetDayBtn.textContent = "Checks Reset!";
+                            resetDayBtn.disabled = true;
+                             setTimeout(() => {
+                                 resetDayBtn.textContent = "Reset Day Checks";
+                                 resetDayBtn.disabled = false;
+                             }, 1500);
+                         } else {
+                             resetDayBtn.textContent = "No Checks to Reset";
+                              resetDayBtn.disabled = true;
+                             setTimeout(() => {
+                                 resetDayBtn.textContent = "Reset Day Checks";
+                                 resetDayBtn.disabled = false;
+                             }, 1500);
+                         }
+                     });
+                });
+            } else { console.error("resetDayBtn not found"); }
+
+
+            // --- Initial Load ---
+            loadState(); // Load state first
+            updateProgressInfo(); // Update UI based on loaded state
+            renderTasks(programState.currentDay); // Render tasks based on loaded state
+
+        }); // End of DOMContentLoaded listener
+
+    </script>
+
+</body>
+</html>
+
